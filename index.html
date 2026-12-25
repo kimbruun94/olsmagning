@@ -11,14 +11,11 @@
    OPSÆTNING – udfyld de to ting herunder (se vejledningen)
    ===================================================================== */
 window.FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  databaseURL: "",      // fx https://dit-projekt-default-rtdb.europe-west1.firebasedatabase.app
-  projectId: "",
-  appId: ""
+  databaseURL: "https://olsmagning-3b68b-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "olsmagning-3b68b"
 };
 // Din værtskode. Du åbner værtsvisningen med:  https://din-side/#vaert=DENNE-KODE
-window.HOST_CODE = "skift-mig-123";
+window.HOST_CODE = "humle-39ef3d";
 // Navn på smagningen i databasen – skift det for at starte en helt ny smagning
 window.TASTING_ID = "smagning1";
 </script>
@@ -176,7 +173,7 @@ import {getDatabase,ref,onValue,set,update,remove} from "https://www.gstatic.com
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cfg=window.FIREBASE_CONFIG||{};
-if(!cfg.databaseURL||!cfg.apiKey){$('msg').innerHTML='<strong>Mangler opsætning.</strong> Åbn filen og udfyld FIREBASE_CONFIG øverst (se vejledningen).';throw new Error('no config')}
+if(!cfg.databaseURL){$('msg').innerHTML='<strong>Mangler opsætning.</strong> Åbn filen og udfyld FIREBASE_CONFIG øverst (se vejledningen).';throw new Error('no config')}
 
 const db=getDatabase(initializeApp(cfg));
 const base='tastings/'+(window.TASTING_ID||'smagning1');
