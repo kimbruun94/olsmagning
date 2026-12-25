@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ølsmagning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<script>
+/* =====================================================================
+   OPSÆTNING – udfyld de to ting herunder (se vejledningen)
+   ===================================================================== */
+window.FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  databaseURL: "",      // fx https://dit-projekt-default-rtdb.europe-west1.firebasedatabase.app
+  projectId: "",
+  appId: ""
+};
+// Din værtskode. Du åbner værtsvisningen med:  https://din-side/#vaert=DENNE-KODE
+window.HOST_CODE = "skift-mig-123";
+// Navn på smagningen i databasen – skift det for at starte en helt ny smagning
+window.TASTING_ID = "smagning1";
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6efe2,#1c120a);--card:light-dark(#fffaf1,#2a1b0f);--ink:light-dark(#2a1a0e,#f6ecd9);--mute:light-dark(#7a6450,#b9a58c);--amb:#e8a33d;--amb2:light-dark(#b8701a,#f0b85a);--line:light-dark(#e3d4bc,#3d2a18);--stout:#2a1a0e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0}
+button,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+input,textarea{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--stout);color:#f6ecd9;padding:28px 0 0;position:relative;overflow:hidden}
+header h1{font-size:clamp(34px,7vw,52px)}
+header p{margin:6px 0 18px;color:#d9c3a0;max-width:34em}
+.foam{height:26px;background:radial-gradient(circle at 12px 0,#fbf4e6 12px,transparent 13px) 0 0/24px 26px repeat-x,linear-gradient(#fbf4e6,#fbf4e6) 0 0/100% 10px no-repeat}
+.glass{position:absolute;right:max(16px,calc(50% - 430px));top:18px;width:92px}
+@media(max-width:560px){.glass{width:62px;top:14px}header p{padding-right:70px}}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;color:#d9c3a0;border-radius:10px 10px 0 0;padding:0 18px}
+nav button[aria-selected=true]{background:#fbf4e6;color:var(--stout)}
+
+main{padding:20px 0 60px}
+.note{background:var(--card);border:1.5px dashed var(--line);border-radius:14px;padding:16px;margin:0 0 16px}
+.me{margin-bottom:18px}
+.me label{font-weight:600;display:block;max-width:420px}
+.me input{margin-top:4px;font-weight:400}
+.beer{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.bh{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.num{flex:none;width:48px;height:48px;border-radius:50%;background:var(--amb);color:var(--stout);display:grid;place-items:center;font-weight:800;font-size:20px}
+.bh h3{font-size:20px}
+.bh small{display:block;color:var(--mute);font-size:14px}
+.done{margin-left:auto;flex:none;font-size:14px;font-weight:600;color:var(--amb2)}
+.sc{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+@media(max-width:520px){.sc{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.sc button{padding:0;background:var(--bg);border:1.5px solid var(--line);font-weight:800}
+.sc button[aria-pressed=true]{background:var(--amb);border-color:var(--amb);color:var(--stout)}
+.beer textarea{margin-top:10px;height:48px;resize:vertical}
+.status{font-size:14px;color:var(--mute);min-height:20px;margin-top:4px}
+
+.rank{list-style:none;margin:0;padding:0}
+.rank li{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.rank .top{display:flex;gap:12px;align-items:center}
+.pos{flex:none;font-weight:800;font-size:24px;width:34px;color:var(--amb2)}
+.rank li:first-child{border-color:var(--amb);border-width:2.5px}
+.rank h3{font-size:18px}
+.avg{margin-left:auto;flex:none;font-size:30px;font-weight:800}
+.bar{height:12px;background:var(--bg);border-radius:6px;margin:10px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--amb);border-radius:6px;transition:width .5s}
+.rank details{font-size:15px;margin-top:6px}
+.rank summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-items:center}
+.cm{margin:6px 0;padding-left:10px;border-left:3px solid var(--line)}
+.who{font-weight:600}
+.ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ppl span{background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px}
+
+.adm h3{margin:22px 0 10px;font-size:20px}
+.row{display:grid;grid-template-columns:2fr 1.4fr 1fr auto;gap:8px;align-items:end}
+@media(max-width:600px){.row{grid-template-columns:1fr 1fr}.row button{grid-column:1/-1}}
+.row label{font-size:14px;font-weight:600}
+.alist{list-style:none;padding:0;margin:10px 0}
+.alist li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.alist li span{flex:1}
+.ghost{background:transparent;border:1.5px solid var(--line)}
+.pri{background:var(--amb);color:var(--stout)}
+.danger{background:transparent;border:1.5px solid #c8371e;color:#c8371e}
+.sw{display:flex;gap:12px;align-items:center;padding:10px 0}
+.sw input{width:26px;height:26px;min-height:0;accent-color:var(--amb)}
+.cam{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.camb{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;font-weight:600;cursor:pointer}
+.cam span{flex:1 1 200px;font-size:14px}
+#a-prev,.thumb{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none}
+.bh .thumb{width:64px;height:64px}
+.share{display:flex;gap:18px;flex-wrap:wrap;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px}
+#qr{background:#fff;padding:10px;border-radius:10px;line-height:0}
+.share code{display:block;word-break:break-all;font-size:14px;margin:6px 0 10px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <svg class="glass" viewBox="0 0 92 130" aria-hidden="true"><path d="M10 22h62l-6 100H16z" fill="#e8a33d"/><path d="M10 22h62l-1 14H11z" fill="#fbf4e6"/><circle cx="18" cy="20" r="9" fill="#fbf4e6"/><circle cx="32" cy="15" r="11" fill="#fbf4e6"/><circle cx="50" cy="16" r="11" fill="#fbf4e6"/><circle cx="66" cy="20" r="9" fill="#fbf4e6"/><path d="M72 46h8a8 8 0 0 1 8 8v26a8 8 0 0 1-8 8h-10" fill="none" stroke="#fbf4e6" stroke-width="6"/><circle cx="30" cy="70" r="2.5" fill="#fbf4e6" opacity=".7"/><circle cx="44" cy="90" r="2" fill="#fbf4e6" opacity=".7"/><circle cx="52" cy="60" r="3" fill="#fbf4e6" opacity=".7"/></svg>
+    <h1 id="title">Ølsmagning</h1>
+    <p>Skriv dit navn, giv hver øl point fra 1 til 10, og følg stillingen live.</p>
+    <nav role="tablist">
+      <button role="tab" id="t-vote" aria-selected="true">Stem</button>
+      <button role="tab" id="t-res" aria-selected="false">Resultater</button>
+      <button role="tab" id="t-adm" aria-selected="false" hidden>Vært</button>
+    </nav>
+  </div>
+</header>
+<div class="foam"></div>
+
+<main class="wrap">
+  <section id="p-vote">
+    <div id="msg" class="note">Henter smagningen…</div>
+    <div class="me" id="mebox" hidden>
+      <label for="nick">Dit navn<input id="nick" maxlength="40" placeholder="Fx Kim" autocomplete="nickname"></label>
+    </div>
+    <div id="beers"></div>
+    <p class="status" id="saved"></p>
+  </section>
+
+  <section id="p-res" hidden>
+    <h2 style="font-size:32px;margin:6px 0 4px" id="rhead">Stillingen</h2>
+    <p class="mute" id="rsub"></p>
+    <ol class="rank" id="rank"></ol>
+    <h3 style="margin-top:22px">Deltagere</h3>
+    <div class="ppl" id="ppl"></div>
+  </section>
+
+  <section id="p-adm" class="adm" hidden>
+    <h3>Del med gæsterne</h3>
+    <div class="share">
+      <div id="qr"></div>
+      <div style="flex:1 1 220px">Gæsterne scanner QR-koden eller åbner linket:<code id="glink"></code><button class="ghost" id="copy">Kopiér link</button></div>
+    </div>
+    <h3>Smagningens navn</h3>
+    <div class="row" style="grid-template-columns:1fr auto"><input id="a-title" maxlength="60" placeholder="Ølsmagning"><button class="pri" id="a-tsave">Gem</button></div>
+    <h3>Tilføj øl</h3>
+    <div class="cam">
+      <label class="pri camb" for="a-photo">📷 Tag billede af etiketten</label>
+      <input type="file" id="a-photo" accept="image/*" capture="environment" hidden>
+      <img id="a-prev" alt="" hidden>
+      <span class="mute" id="a-ocr">Siden læser teksten og udfylder felterne. Ret dem, hvis noget er forkert.</span>
+    </div>
+    <div class="row">
+      <label>Navn<input id="a-name" maxlength="60" placeholder="Fx Mikkeller Beer Geek"></label>
+      <label>Type<input id="a-style" maxlength="40" placeholder="Stout"></label>
+      <label>Alkohol %<input id="a-abv" maxlength="6" inputmode="decimal" placeholder="7,5"></label>
+      <button class="pri" id="a-add">Tilføj</button>
+    </div>
+    <ul class="alist" id="alist"></ul>
+    <h3>Indstillinger</h3>
+    <label class="sw"><input type="checkbox" id="a-blind"> Blindsmagning – gæsterne ser kun "Øl 1, Øl 2 …"</label>
+    <label class="sw"><input type="checkbox" id="a-open"> Vis resultaterne for alle (ellers kun for dig)</label>
+    <h3>Nulstil</h3>
+    <p class="mute">Sletter alle afgivne stemmer. Øllene bliver.</p>
+    <button class="danger" id="a-reset">Slet alle stemmer</button>
+    <span id="a-conf" hidden> <button class="danger" id="a-yes">Ja, slet</button> <button class="ghost" id="a-no">Fortryd</button></span>
+    <p class="status" id="a-status"></p>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getDatabase,ref,onValue,set,update,remove} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cfg=window.FIREBASE_CONFIG||{};
+if(!cfg.databaseURL||!cfg.apiKey){$('msg').innerHTML='<strong>Mangler opsætning.</strong> Åbn filen og udfyld FIREBASE_CONFIG øverst (se vejledningen).';throw new Error('no config')}
+
+const db=getDatabase(initializeApp(cfg));
+const base='tastings/'+(window.TASTING_ID||'smagning1');
+const admin=new URLSearchParams(location.hash.slice(1)).get('vaert')===window.HOST_CODE;
+
+// stabilt id pr. telefon/browser
+let uid;try{uid=localStorage.getItem('ol-uid');if(!uid){uid=crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now();localStorage.setItem('ol-uid',uid)}}catch(e){uid='u'+Math.random().toString(36).slice(2)}
+
+let setup=null,votes={},mine={nick:'',r:{}},mineLoaded=false,tab='vote';
+
+const tabs={vote:'t-vote',res:'t-res',adm:'t-adm'};
+function show(t){tab=t;for(const k in tabs){$(tabs[k]).setAttribute('aria-selected',k===t);$('p-'+k).hidden=k!==t}if(t==='res')renderRes()}
+for(const k in tabs)$(tabs[k]).onclick=()=>show(k);
+$('t-adm').hidden=!admin;
+
+const beers=()=>Array.isArray(setup?.beers)?setup.beers.filter(Boolean):[];
+const label=(b,i)=>(setup?.blind&&!admin)?'Øl '+(i+1):(b.name||'Øl '+(i+1));
+const sub=b=>(setup?.blind&&!admin)?'':[b.style,b.abv?b.abv+' %':''].filter(Boolean).join(' · ');
+
+// ---------- stem ----------
+function renderVote(){
+  const bs=beers();
+  $('title').textContent=setup?.title||'Ølsmagning';document.title=setup?.title||'Ølsmagning';
+  if(!bs.length){$('msg').hidden=false;$('msg').textContent=admin?'Ingen øl endnu. Gå til fanen Vært og tilføj dem.':'Værten har ikke tilføjet øl endnu. Siden opdaterer af sig selv.';$('mebox').hidden=true;$('beers').innerHTML='';$('beers').dataset.sig='';return}
+  $('msg').hidden=true;$('mebox').hidden=false;
+  const host=$('beers'),sig=bs.map(b=>b.id).join()+'|'+(setup.blind&&!admin);
+  if(host.dataset.sig!==sig){
+    host.dataset.sig=sig;
+    host.innerHTML=bs.map((b,i)=>`<article class="beer" data-id="${esc(b.id)}">
+      <div class="bh"><div class="num">${i+1}</div>${b.img&&!(setup.blind&&!admin)&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.img)?`<img class="thumb" src="${b.img}" alt="">`:''}<div><h3>${esc(label(b,i))}</h3><small>${esc(sub(b))}</small></div><span class="done"></span></div>
+      <div class="sc" role="group" aria-label="Point for ${esc(label(b,i))}">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-n="${n}" aria-pressed="false">${n}</button>`).join('')}</div>
+      <textarea maxlength="200" placeholder="Note (valgfri) – smag, duft, eftersmag…"></textarea>
+    </article>`).join('');
+  }
+  for(const el of host.querySelectorAll('.beer')){
+    const v=mine.r?.[el.dataset.id]||{};
+    el.querySelectorAll('.sc button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===v.s));
+    el.querySelector('.done').textContent=v.s?'✓ '+v.s+' point':'';
+    const ta=el.querySelector('textarea');if(document.activeElement!==ta&&ta.value!==(v.c||''))ta.value=v.c||'';
+  }
+  const nk=$('nick');if(document.activeElement!==nk&&mine.nick&&!nk.value)nk.value=mine.nick;
+}
+$('beers').addEventListener('click',e=>{
+  const b=e.target.closest('.sc button');if(!b)return;
+  if(!mine.nick){$('saved').textContent='Skriv dit navn først 👆';$('nick').focus();}
+  const id=b.closest('.beer').dataset.id,n=+b.dataset.n;
+  const cur={...(mine.r[id]||{})};cur.s=cur.s===n?null:n;mine.r={...mine.r,[id]:cur};
+  renderVote();save();
+});
+let ct;
+$('beers').addEventListener('input',e=>{
+  if(e.target.tagName!=='TEXTAREA')return;
+  const id=e.target.closest('.beer').dataset.id;
+  mine.r={...mine.r,[id]:{...(mine.r[id]||{}),c:e.target.value.slice(0,200)}};clearTimeout(ct);ct=setTimeout(save,700);
+});
+$('nick').addEventListener('input',()=>{mine.nick=$('nick').value.trim().slice(0,40);try{localStorage.setItem('ol-nick',mine.nick)}catch(e){};clearTimeout(ct);ct=setTimeout(save,600)});
+
+async function save(){
+  if(!mineLoaded)return;
+  $('saved').textContent='Gemmer…';
+  const r={};for(const[k,v]of Object.entries(mine.r))if(v&&(v.s||v.c))r[k]={s:v.s||null,c:v.c||''};
+  try{await set(ref(db,base+'/votes/'+uid),{nick:mine.nick||'',r,t:Date.now()});$('saved').textContent=mine.nick?'Gemt ✓':'Gemt ✓ – husk at skrive dit navn'}
+  catch(e){$('saved').textContent='Kunne ikke gemme. Tjek forbindelsen.'}
+}
+
+// ---------- resultater ----------
+function stats(){
+  return beers().map((b,i)=>{
+    const sc=[],cm=[];
+    for(const v of Object.values(votes)){const x=v?.r?.[b.id];if(x?.s)sc.push(x.s);if(x?.c?.trim())cm.push({n:v.nick||'Anonym',c:x.c.trim(),s:x.s})}
+    return {b,i,n:sc.length,avg:sc.length?sc.reduce((a,c)=>a+c,0)/sc.length:0,cm};
+  }).sort((a,b)=>b.avg-a.avg||b.n-a.n);
+}
+function renderRes(){
+  const open=admin||setup?.open,total=beers().length;
+  const ppl=Object.values(votes).filter(v=>v&&(v.nick||Object.keys(v.r||{}).length));
+  $('ppl').innerHTML=ppl.length?ppl.map(v=>`<span>${esc(v.nick||'Anonym')} · ${Object.values(v.r||{}).filter(x=>x?.s).length}/${total}</span>`).join(''):'<span class="mute">Ingen har stemt endnu</span>';
+  if(!open){$('rhead').textContent='Resultaterne er skjult';$('rsub').textContent='Værten afslører stillingen, når alle har smagt.';$('rank').innerHTML='';return}
+  const st=stats();
+  $('rhead').textContent=st[0]?.n?label(st[0].b,st[0].i)+' fører':'Stillingen';
+  $('rsub').textContent=`${ppl.length} deltagere · gennemsnit af point 1–10`+(admin&&!setup?.open?' · kun synlig for dig':'');
+  $('rank').innerHTML=st.map((x,k)=>`<li><div class="top"><span class="pos">${k+1}</span><div><h3>${esc(label(x.b,x.i))}</h3><small class="mute">${esc(sub(x.b)||'Øl '+(x.i+1))} · ${x.n} ${x.n===1?'stemme':'stemmer'}</small></div><span class="avg">${x.n?x.avg.toFixed(1).replace('.',','):'–'}</span></div>
+    <div class="bar"><i style="width:${(x.avg*10).toFixed(1)}%"></i></div>
+    ${x.cm.length?`<details><summary>${x.cm.length} ${x.cm.length===1?'note':'noter'}</summary>${x.cm.map(c=>`<p class="cm"><span class="who">${esc(c.n)}${c.s?' ('+c.s+')':''}:</span> ${esc(c.c)}</p>`).join('')}</details>`:''}</li>`).join('');
+}
+
+// ---------- vært ----------
+function renderAdm(){
+  const bs=beers();
+  $('alist').innerHTML=bs.length?bs.map((b,i)=>`<li><strong>${i+1}.</strong>${b.img&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.img)?`<img class="thumb" src="${b.img}" alt="">`:''}<span>${esc(b.name)}<br><small class="mute">${esc([b.style,b.abv?b.abv+' %':''].filter(Boolean).join(' · '))}</small></span><button class="ghost" data-up="${i}" aria-label="Flyt op" ${i?'':'disabled'}>↑</button><button class="danger" data-del="${i}" aria-label="Fjern">✕</button></li>`).join(''):'<li class="mute">Ingen øl endnu</li>';
+  $('a-blind').checked=!!setup?.blind;$('a-open').checked=!!setup?.open;
+  if(document.activeElement!==$('a-title'))$('a-title').value=setup?.title||'';
+}
+async function putSetup(patch){
+  try{await update(ref(db,base+'/setup'),patch);$('a-status').textContent='Gemt ✓'}catch(e){$('a-status').textContent='Kunne ikke gemme.'}
+}
+$('a-add').onclick=()=>{
+  const name=$('a-name').value.trim();if(!name){$('a-name').focus();return}
+  const b={id:Math.random().toString(36).slice(2,9),name:name.slice(0,60),style:$('a-style').value.trim().slice(0,40),abv:$('a-abv').value.trim().slice(0,6)};
+  if(thumb)b.img=thumb;
+  putSetup({beers:[...beers(),b]});
+  $('a-name').value=$('a-style').value=$('a-abv').value='';thumb='';$('a-prev').hidden=true;$('a-name').focus();
+};
+
+// ---------- billede af etiketten -> tekst ----------
+let thumb='';
+const STYLES=['new england ipa','neipa','double ipa','dipa','west coast ipa','session ipa','ipa','pale ale','apa','stout','imperial stout','porter','pilsner','pilsener','pils','lager','classic','hvedeøl','weissbier','hefeweizen','witbier','wheat','saison','sour','gose','bock','dobbelbock','dubbel','tripel','quadrupel','amber','red ale','brown ale','bitter','barley wine','juleøl','påskeøl','brown','ale'];
+function scaled(img,max,q){const s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return {c,url:c.toDataURL('image/jpeg',q)}}
+function parseLabel(text){
+  const lines=text.split('\n').map(l=>l.replace(/[^\p{L}\p{N}%.,'&\- ]/gu,'').replace(/\s+/g,' ').trim()).filter(l=>(l.match(/\p{L}/gu)||[]).length>=3);
+  const all=lines.join(' ');
+  const m=all.match(/(\d{1,2}(?:[.,]\d{1,2})?)\s*%/)||all.match(/alc\.?\s*(\d{1,2}(?:[.,]\d{1,2})?)/i);
+  const abv=m?m[1].replace('.',','):'';
+  const low=all.toLowerCase();
+  const st=STYLES.find(s=>low.includes(s));
+  const style=st?st.replace(/\b\p{L}/gu,c=>c.toUpperCase()).replace(/Ipa|Neipa|Dipa|Apa/g,x=>x.toUpperCase()):'';
+  const skip=/%|\b(cl|ml|alc|vol|bryg|brewed|ingredients|ingredienser|best before|mindst holdbar|indeholder|pant|dk\b)/i;
+  const cand=lines.filter(l=>!skip.test(l)&&!(st&&l.toLowerCase()===st)).slice(0,2);
+  return {name:cand.join(' ').replace(/\b\p{L}+/gu,w=>w.length>2&&w===w.toUpperCase()?w[0]+w.slice(1).toLowerCase():w).slice(0,60),style,abv};
+}
+$('a-photo').onchange=async e=>{
+  const f=e.target.files?.[0];e.target.value='';if(!f)return;
+  const img=new Image();img.src=URL.createObjectURL(f);
+  try{await img.decode()}catch(err){$('a-ocr').textContent='Kunne ikke åbne billedet.';return}
+  thumb=scaled(img,240,.7).url;$('a-prev').src=thumb;$('a-prev').hidden=false;
+  if(!window.Tesseract){$('a-ocr').textContent='Tekstlæseren kunne ikke hentes – skriv navnet selv.';return}
+  $('a-ocr').textContent='Læser etiketten… 0 %';
+  try{
+    const {data}=await Tesseract.recognize(scaled(img,1600,.9).c,'eng+dan',{logger:x=>{if(x.status==='recognizing text')$('a-ocr').textContent='Læser etiketten… '+Math.round(x.progress*100)+' %';else if(/load/.test(x.status))$('a-ocr').textContent='Henter tekstlæser (kun første gang)…'}});
+    const p=parseLabel(data.text||'');
+    if(p.name)$('a-name').value=p.name;if(p.style)$('a-style').value=p.style;if(p.abv)$('a-abv').value=p.abv;
+    $('a-ocr').textContent=p.name?'Udfyldt ✓ – tjek felterne og tryk Tilføj.':'Kunne ikke læse navnet sikkert – skriv det selv. Billedet gemmes med øllen.';
+    $('a-name').focus();
+  }catch(err){$('a-ocr').textContent='Kunne ikke læse teksten – skriv navnet selv.'}
+  URL.revokeObjectURL(img.src);
+};
+$('a-name').addEventListener('keydown',e=>{if(e.key==='Enter')$('a-add').click()});
+$('alist').onclick=e=>{
+  const d=e.target.closest('[data-del]'),u=e.target.closest('[data-up]'),bs=[...beers()];
+  if(d){bs.splice(+d.dataset.del,1);putSetup({beers:bs})}
+  if(u){const i=+u.dataset.up;[bs[i-1],bs[i]]=[bs[i],bs[i-1]];putSetup({beers:bs})}
+};
+$('a-tsave').onclick=()=>putSetup({title:$('a-title').value.trim().slice(0,60)});
+$('a-blind').onchange=e=>putSetup({blind:e.target.checked});
+$('a-open').onchange=e=>putSetup({open:e.target.checked});
+$('a-reset').onclick=()=>{$('a-conf').hidden=false};
+$('a-no').onclick=()=>{$('a-conf').hidden=true};
+$('a-yes').onclick=async()=>{$('a-conf').hidden=true;try{await remove(ref(db,base+'/votes'));$('a-status').textContent='Alle stemmer er slettet.'}catch(e){$('a-status').textContent='Kunne ikke slette.'}};
+
+if(admin){
+  const g=location.href.split('#')[0];
+  $('glink').textContent=g;
+  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(g);$('copy').textContent='Kopieret ✓'}catch(e){$('copy').textContent='Markér og kopiér linket'}};
+  try{new QRCode($('qr'),{text:g,width:160,height:160})}catch(e){$('qr').hidden=true}
+  show('adm');
+}
+
+// ---------- live data ----------
+const to=setTimeout(()=>{if(!setup)$('msg').textContent='Kunne ikke forbinde til databasen. Tjek opsætningen og databasens regler.'},10000);
+onValue(ref(db,base+'/setup'),s=>{clearTimeout(to);setup=s.val()||{};renderVote();if(tab==='res')renderRes();if(admin)renderAdm()},()=>{$('msg').textContent='Ingen adgang til databasen – tjek reglerne.'});
+onValue(ref(db,base+'/votes'),s=>{votes=s.val()||{};if(tab==='res')renderRes()});
+onValue(ref(db,base+'/votes/'+uid),s=>{
+  if(mineLoaded)return;
+  const d=s.val();let nk='';try{nk=localStorage.getItem('ol-nick')||''}catch(e){}
+  mine={nick:d?.nick||nk,r:{...(d?.r||{})}};mineLoaded=true;renderVote();
+},{onlyOnce:true});
+</script>
+</body>
+</html>
